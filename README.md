@@ -93,6 +93,9 @@ installed the standalone binary, replace `docker dhi` with `dhictl`.
    export DHI_ORG=demonstrationorg
    ```
 
+   Run all the steps in the same terminal. If `DHI_ORG` is empty, `docker dhi` gets `--org ""` and fails with
+   `You are not allowed to read data for this team`. Check it with `echo "$DHI_ORG"`.
+
 2. Render the yaml without the `id:` line. A new customization must not have an id. `envsubst` comes with
    gettext (`brew install gettext` on macOS).
 
