@@ -9,8 +9,9 @@ A small Python app built three ways, to compare Docker Hardened Images (DHI) wit
   - **runtime**: no shell or package manager. Use it to run.
 - **Mirror**: your org's copy of DHI images on Docker Hub, here `demonstrationorg/dhi-python-ann`.
 - **Customization**: DHI builds a copy of an image with extra packages, published as a new tag in the mirror.
-- **Tools**: Docker Desktop (includes `docker scout`) and
-  [`dhictl`](https://github.com/docker-hardened-images/dhictl/releases) v0.0.13 or later.
+- **Tools**: Docker Desktop, which includes `docker scout` and the DHI CLI as `docker dhi`. Locally, run
+  `docker dhi ...`. CI installs the standalone [`dhictl`](https://github.com/docker-hardened-images/dhictl/releases)
+  binary instead. Both take the same subcommands and flags.
 
 ```bash
 docker login    # Docker Hub account with DHI access
@@ -81,14 +82,15 @@ docker buildx build --provenance=true --sbom=true -f customization/Dockerfile -t
 Run this once, before the first build of `customization/Dockerfile`. Until the customization exists and its first
 build finishes, the `dhi-python-ann:3.13-alpine-dev_tools` tag doesn't exist, and that build fails.
 
-You need `dhictl` v0.0.13 or later (or `docker dhi` in Docker Desktop), and a Docker Hub access token with push
-access to the `dhi-python-ann` mirror.
+These steps use `docker dhi`, which ships with Docker Desktop, so there's nothing to install. It uses your
+`docker login` session. Your Docker Hub account needs push access to the `dhi-python-ann` mirror. If you
+installed the standalone binary, replace `docker dhi` with `dhictl`.
 
-1. Set the org and token:
+1. Log in and set the org:
 
    ```bash
+   docker login
    export DHI_ORG=demonstrationorg
-   export DHI_API_TOKEN=<Docker Hub access token>
    ```
 
 2. Render the yaml without the `id:` line. A new customization must not have an id. `envsubst` comes with
@@ -102,17 +104,17 @@ access to the `dhi-python-ann` mirror.
 3. Create the customization and note the id it prints:
 
    ```bash
-   dhictl customization create --org "$DHI_ORG" /tmp/customization.yaml
+   docker dhi customization create --org "$DHI_ORG" /tmp/customization.yaml
    # Successfully created customization 'tools' (ID: cz_...)
    export DHI_CUSTOMIZATION_ID=cz_...
    ```
 
-   If you lose the id, find it with `dhictl customization list --org "$DHI_ORG" --repo dhi-python-ann`.
+   If you lose the id, find it with `docker dhi customization list --org "$DHI_ORG" --repo dhi-python-ann`.
 
 4. Wait for the first build to finish. It can take several minutes.
 
    ```bash
-   dhictl customization build list --org "$DHI_ORG" "$DHI_CUSTOMIZATION_ID"
+   docker dhi customization build list --org "$DHI_ORG" "$DHI_CUSTOMIZATION_ID"
    ```
 
 5. Check that the tag exists, then build the image:
@@ -136,16 +138,16 @@ Don't use the **DHI Customization Recreate** workflow for the first creation. It
 `DHI_CUSTOMIZATION_ID` before creating the new one.
 
 ### Update the customization
+
 The yaml is a template: the Hub org (`DHI_ORG`) and the customization id (`DHI_CUSTOMIZATION_ID`) come from
 environment variables locally and from repository variables in CI. To change the customization, edit the yaml, then either
 merge to `main` or run:
 
 ```bash
-export DHI_ORG=demonstrationorg DHI_CUSTOMIZATION_ID=cz_08j7wqirdnx2k
-export DHI_API_TOKEN=<Docker Hub access token>
+export DHI_ORG=demonstrationorg DHI_CUSTOMIZATION_ID=<customization id>
 envsubst '$DHI_ORG $DHI_CUSTOMIZATION_ID' < customization/customization.yaml > /tmp/customization.yaml
-dhictl customization edit --org "$DHI_ORG" /tmp/customization.yaml
-dhictl customization build list --org "$DHI_ORG" "$DHI_CUSTOMIZATION_ID"
+docker dhi customization edit --org "$DHI_ORG" /tmp/customization.yaml
+docker dhi customization build list --org "$DHI_ORG" "$DHI_CUSTOMIZATION_ID"
 ```
 
 | Workflow | Trigger | Action |
