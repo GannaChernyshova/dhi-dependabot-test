@@ -22,8 +22,6 @@ doi/Dockerfile                     DOI build
 dhi/Dockerfile                     DHI build
 customization/Dockerfile           DHI build on the customized image
 customization/customization.yaml   DHI customization definition
-dhi-webhook/Dockerfile             DHI build on major tags (no digest), rebuilt by a Docker Hub webhook
-dhi-webhook/relay/                 Relay from the Docker Hub webhook to GitHub repository_dispatch
 ```
 
 Each Dockerfile has a `build` stage, which runs `npm install`, and a `runtime` stage, which runs `server.js` on
@@ -94,9 +92,3 @@ dhictl customization build list --org "$DHI_ORG" "$DHI_CUSTOMIZATION_ID"
 | --- | --- | --- |
 | DHI Customization Edit | push to `main` changing the yaml, or manual | `dhictl customization edit` |
 | DHI Customization Recreate | manual | deletes the customization, creates it again, prints the new id; set it as `DHI_CUSTOMIZATION_ID` |
-
-## 4. Rebuild on a Docker Hub webhook
-
-`dhi-webhook/Dockerfile` uses the major tags without a digest. A webhook on the mirrored repository calls a relay,
-which triggers `.github/workflows/dhi-webhook.yml`. The workflow rebuilds with `--pull --no-cache`, so it always uses
-the newly pushed image. See [dhi-webhook/README.md](dhi-webhook/README.md) for setup.
