@@ -1,17 +1,17 @@
 # Docker Hardened Images - Customization
-# dhi/node 26-alpine3.24-dev - dev variant with curl and wget
+# dhi/python 3.13-alpine3.23-dev - dev variant with curl and wget
 #
 # Template: envsubst fills in the DHI_ORG and DHI_CUSTOMIZATION_ID placeholders
 # (from environment variables locally, repository variables in CI).
 # Tags created from this customization get the suffix _tools,
-# e.g. dhi-node-anna:26-alpine-dev_tools
+# e.g. dhi-python-ann:3.13-alpine-dev_tools
 
 name: tools
 id: ${DHI_CUSTOMIZATION_ID}
 
 targets:
-  - destination: ${DHI_ORG}/dhi-node-anna
-    tag_definition_id: node/alpine-3.24/26-dev
+  - destination: ${DHI_ORG}/dhi-python-ann
+    tag_definition_id: python/alpine-3.23/3.13-dev
 
 platforms:
   - linux/amd64
@@ -27,11 +27,11 @@ accounts:
   root: true
   runs-as: root
   users:
-    - name: node
-      uid: 1000
+    - name: nonroot
+      uid: 65532
   groups:
-    - name: node
-      gid: 1000
+    - name: nonroot
+      gid: 65532
 
 cmd:
-  - node
+  - python3

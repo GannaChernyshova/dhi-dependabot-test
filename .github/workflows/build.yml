@@ -36,12 +36,12 @@ jobs:
           file: ${{ matrix.dir }}/Dockerfile
           push: false
           load: true
-          tags: demo-node:${{ matrix.tag }}
+          tags: demo-python:${{ matrix.tag }}
           cache-from: type=gha,scope=${{ matrix.tag }}
           cache-to: type=gha,scope=${{ matrix.tag }},mode=max
 
       - name: Smoke test
-        run: docker run --rm demo-node:${{ matrix.tag }} node --version
+        run: docker run --rm demo-python:${{ matrix.tag }} python --version
 
   compare:
     runs-on: ubuntu-latest
@@ -64,7 +64,7 @@ jobs:
           context: .
           file: doi/Dockerfile
           load: true
-          tags: demo-node:doi
+          tags: demo-python:doi
           cache-from: type=gha,scope=doi
 
       - name: Build DHI image
@@ -73,15 +73,15 @@ jobs:
           context: .
           file: dhi/Dockerfile
           load: true
-          tags: demo-node:dhi
+          tags: demo-python:dhi
           cache-from: type=gha,scope=dhi
 
       - name: Analyze and compare DOI and DHI images
         uses: docker/scout-action@v1
         with:
           command: compare
-          image: local://demo-node:dhi
-          to: local://demo-node:doi
+          image: local://demo-python:dhi
+          to: local://demo-python:doi
           dockerhub-user: ${{ secrets.DHI_DOCKERHUB_USERNAME }}
           dockerhub-password: ${{ secrets.DHI_DOCKERHUB_TOKEN }}
           # Comment only on PRs; Dependabot PRs get a read-only token.

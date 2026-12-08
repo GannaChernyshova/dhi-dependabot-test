@@ -4,20 +4,23 @@
 # already installed, so there is no apk step.
 
 # ---- build stage --------------------------------------------------------
-FROM demonstrationorg/dhi-node-anna:26-alpine-dev_tools@sha256:41e6400dd442d6cc5472dad59fe173b7153bd1827605c82aeabfa958256caa52 AS build
+FROM demonstrationorg/dhi-python-ann:3.13-alpine-dev_tools AS build
 
 WORKDIR /app
-COPY --chmod=644 app/package.json ./
-RUN npm install --omit=dev
-COPY --chmod=644 app/server.js ./
+COPY --chmod=644 app/requirements.txt ./
+RUN python -m venv /app/venv \
+    && /app/venv/bin/pip install --no-cache-dir -r requirements.txt
+COPY --chmod=644 app/server.py ./
 
 # ---- runtime stage ------------------------------------------------------
-FROM demonstrationorg/dhi-node-anna:26-alpine3.24@sha256:732b7f53f1a10df0c4e8ded0af55fadb6c0c778c987d2c855755b72a1cc85a86 AS runtime
+FROM demonstrationorg/dhi-python-ann:3.13-alpine3.23@sha256:6846386de458a2d0e0998aa85c0b898c82a16914b511fb2141a0466091ffc1ee AS runtime
 
 WORKDIR /app
 COPY --from=build /app ./
 
-ENV BASE_IMAGE="customized DHI base image"
+ENV BASE_IMAGE="customized DHI base image" \
+    PATH="/app/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1
 
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["python", "server.py"]

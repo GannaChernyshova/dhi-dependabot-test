@@ -1,13 +1,13 @@
 # dhi-dependabot-test
 
-A small Node app built three ways, to compare Docker Hardened Images (DHI) with Docker Official Images (DOI).
+A small Python app built three ways, to compare Docker Hardened Images (DHI) with Docker Official Images (DOI).
 
 ## Before you start
 
 - **DHI** are minimal, low-CVE images maintained by Docker. Each comes in two variants:
   - **`-dev`**: has a shell and a package manager (`apk`). Use it to build.
   - **runtime**: no shell or package manager. Use it to run.
-- **Mirror**: your org's copy of DHI images on Docker Hub, here `demonstrationorg/dhi-node-anna`.
+- **Mirror**: your org's copy of DHI images on Docker Hub, here `demonstrationorg/dhi-python-ann`.
 - **Customization**: DHI builds a copy of an image with extra packages, published as a new tag in the mirror.
 - **Tools**: Docker Desktop (includes `docker scout`) and
   [`dhictl`](https://github.com/docker-hardened-images/dhictl/releases) v0.0.13 or later.
@@ -17,14 +17,14 @@ docker login    # Docker Hub account with DHI access
 ```
 
 ```
-app/                               Node app (server.js, package.json)
+app/                               Python app (server.py, requirements.txt)
 doi/Dockerfile                     DOI build
 dhi/Dockerfile                     DHI build
 customization/Dockerfile           DHI build on the customized image
 customization/customization.yaml   DHI customization definition
 ```
 
-Each Dockerfile has a `build` stage, which runs `npm install`, and a `runtime` stage, which runs `server.js` on
+Each Dockerfile has a `build` stage, which installs `requirements.txt` into a venv, and a `runtime` stage, which runs `server.py` on
 port 3000. The server reports which base image it runs on. Build from the repo root.
 
 
@@ -52,28 +52,28 @@ Also add these repository **variables** (same page, Variables tab):
 
 | Dockerfile | Build stage | Runtime stage |
 | --- | --- | --- |
-| `doi/Dockerfile` | `node:26-alpine3.24` + `apk add curl wget` | same as build stage |
-| `dhi/Dockerfile` | `dhi-node-anna:26-alpine3.24-dev` + `apk add curl wget` | `dhi-node-anna:26-alpine3.24` |
+| `doi/Dockerfile` | `python:3.13-alpine3.23` + `apk add curl wget` | same as build stage |
+| `dhi/Dockerfile` | `dhi-python-ann:3.13-alpine3.23-dev` + `apk add curl wget` | `dhi-python-ann:3.13-alpine3.23` |
 
 ```bash
-docker buildx build --provenance=true --sbom=true -f doi/Dockerfile -t demo-node:doi .
-docker buildx build --provenance=true --sbom=true -f dhi/Dockerfile -t demo-node:dhi .
-docker scout compare local://demo-node:dhi --to local://demo-node:doi
+docker buildx build --provenance=true --sbom=true -f doi/Dockerfile -t demo-python:doi .
+docker buildx build --provenance=true --sbom=true -f dhi/Dockerfile -t demo-python:dhi .
+docker scout compare local://demo-python:dhi --to local://demo-python:doi
 
-docker run --rm -p 3000:3000 demo-node:dhi    # curl localhost:3000
+docker run --rm -p 3000:3000 demo-python:dhi    # curl localhost:3000
 ```
 
 A local build doesn't carry DHI's VEX statements, so Scout may list CVEs that DHI marks as not affecting the image.
 To see DHI's own assessment, scan the base image from the registry:
-`docker scout cves demonstrationorg/dhi-node-anna:26-alpine3.24`.
+`docker scout cves demonstrationorg/dhi-python-ann:3.13-alpine3.23`.
 
 ## 3. Customize a DHI image
 
-`customization/customization.yaml` adds `curl` and `wget` to `26-alpine3.24-dev` and publishes the result as
-`dhi-node-anna:26-alpine-dev_tools`. `customization/Dockerfile` builds on it, with no `apk` step.
+`customization/customization.yaml` adds `curl` and `wget` to `3.13-alpine3.23-dev` and publishes the result as
+`dhi-python-ann:3.13-alpine-dev_tools`. `customization/Dockerfile` builds on it, with no `apk` step.
 
 ```bash
-docker buildx build --provenance=true --sbom=true -f customization/Dockerfile -t demo-node:customized .
+docker buildx build --provenance=true --sbom=true -f customization/Dockerfile -t demo-python:customized .
 ```
 
 The yaml is a template: the Hub org (`DHI_ORG`) and the customization id (`DHI_CUSTOMIZATION_ID`) come from
