@@ -76,6 +76,66 @@ To see DHI's own assessment, scan the base image from the registry:
 docker buildx build --provenance=true --sbom=true -f customization/Dockerfile -t demo-python:customized .
 ```
 
+### Create the customization manually
+
+Run this once, before the first build of `customization/Dockerfile`. Until the customization exists and its first
+build finishes, the `dhi-python-ann:3.13-alpine-dev_tools` tag doesn't exist, and that build fails.
+
+You need `dhictl` v0.0.13 or later (or `docker dhi` in Docker Desktop), and a Docker Hub access token with push
+access to the `dhi-python-ann` mirror.
+
+1. Set the org and token:
+
+   ```bash
+   export DHI_ORG=demonstrationorg
+   export DHI_API_TOKEN=<Docker Hub access token>
+   ```
+
+2. Render the yaml without the `id:` line. A new customization must not have an id. `envsubst` comes with
+   gettext (`brew install gettext` on macOS).
+
+   ```bash
+   envsubst '$DHI_ORG' < customization/customization.yaml | sed '/^id:/d' > /tmp/customization.yaml
+   cat /tmp/customization.yaml    # check: destination demonstrationorg/dhi-python-ann
+   ```
+
+3. Create the customization and note the id it prints:
+
+   ```bash
+   dhictl customization create --org "$DHI_ORG" /tmp/customization.yaml
+   # Successfully created customization 'tools' (ID: cz_...)
+   export DHI_CUSTOMIZATION_ID=cz_...
+   ```
+
+   If you lose the id, find it with `dhictl customization list --org "$DHI_ORG" --repo dhi-python-ann`.
+
+4. Wait for the first build to finish. It can take several minutes.
+
+   ```bash
+   dhictl customization build list --org "$DHI_ORG" "$DHI_CUSTOMIZATION_ID"
+   ```
+
+5. Check that the tag exists, then build the image:
+
+   ```bash
+   docker buildx imagetools inspect demonstrationorg/dhi-python-ann:3.13-alpine-dev_tools
+   docker buildx build -f customization/Dockerfile -t demo-python:customized .
+   ```
+
+6. Optional: pin the digest that `imagetools inspect` printed in the `FROM` line of `customization/Dockerfile`
+   (`...:3.13-alpine-dev_tools@sha256:<digest>`). Dependabot then opens PRs when DHI rebuilds the image.
+
+7. Set the `DHI_CUSTOMIZATION_ID` repository variable to the new id so the CI workflows edit this customization.
+   Repository variables apply to all branches, so this also changes which customization `main` points to.
+
+You can also create the customization in the Docker Hub UI: open the `dhi-python-ann` repository in your org, select
+**Customize**, choose `3.13-alpine3.23-dev`, add the `curl` and `wget` packages, set the tag suffix to `tools`, and
+create it. See [Customize a Docker Hardened Image](https://docs.docker.com/dhi/how-to/customize/).
+
+Don't use the **DHI Customization Recreate** workflow for the first creation. It deletes the customization in
+`DHI_CUSTOMIZATION_ID` before creating the new one.
+
+### Update the customization
 The yaml is a template: the Hub org (`DHI_ORG`) and the customization id (`DHI_CUSTOMIZATION_ID`) come from
 environment variables locally and from repository variables in CI. To change the customization, edit the yaml, then either
 merge to `main` or run:
