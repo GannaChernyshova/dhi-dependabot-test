@@ -1,0 +1,27 @@
+# Docker Hub POSTs directly to GitLab's webhook pipeline trigger endpoint.
+# Import/synchronize this repository into GitLab before configuring the webhook.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+    - when: never
+
+stages: [build]
+
+dhi-webhook-rebuild:
+  stage: build
+  image: docker:29-cli
+  services:
+    - name: docker:29-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: /certs/client
+  # Serialize builds, not webhook deliveries. Duplicate events may still rebuild.
+  resource_group: dhi-webhook-rebuild
+  timeout: 15m
+  before_script:
+    - apk add --no-cache python3
+  script:
+    - sh dhi-webhook/rebuild.sh

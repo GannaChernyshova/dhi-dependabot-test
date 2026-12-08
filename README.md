@@ -23,7 +23,7 @@ dhi/Dockerfile                     DHI build
 customization/Dockerfile           DHI build on the customized image
 customization/customization.yaml   DHI customization definition
 dhi-webhook/Dockerfile             DHI build on major tags (no digest), rebuilt by a Docker Hub webhook
-dhi-webhook/relay/                 Relay from the Docker Hub webhook to GitHub repository_dispatch
+.gitlab-ci.yml                    Direct Docker Hub webhook → GitLab CI rebuild (no relay)
 ```
 
 Each Dockerfile has a `build` stage, which runs `npm install`, and a `runtime` stage, which runs `server.js` on
@@ -97,6 +97,9 @@ dhictl customization build list --org "$DHI_ORG" "$DHI_CUSTOMIZATION_ID"
 
 ## 4. Rebuild on a Docker Hub webhook
 
-`dhi-webhook/Dockerfile` uses the major tags without a digest. A webhook on the mirrored repository calls a relay,
-which triggers `.github/workflows/dhi-webhook.yml`. The workflow rebuilds with `--pull --no-cache`, so it always uses
-the newly pushed image. See [dhi-webhook/README.md](dhi-webhook/README.md) for setup.
+`dhi-webhook/Dockerfile` uses the major tags without a digest. A webhook on the mirrored repository calls GitLab's
+pipeline trigger URL directly; no relay is deployed. Import/synchronize this GitHub repository into GitLab to run
+the root `.gitlab-ci.yml`. It filters for the exact repository/tags used by the Dockerfile, rebuilds with
+`--pull --no-cache`, and smoke tests the app. Builds pull the current tags at execution time, not an immutable
+snapshot of the triggering push. Existing GitHub Dependabot/customization/build workflows remain unchanged.
+See [dhi-webhook/README.md](dhi-webhook/README.md) for GitLab, runner, and webhook setup.

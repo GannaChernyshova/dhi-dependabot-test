@@ -1,0 +1,10 @@
+{
+  "push_data": {
+    "pushed_at": 1800000000,
+    "pusher": "fixture",
+    "tag": "26-alpine3.24"
+  },
+  "repository": {
+    "repo_name": "demonstrationorg/dhi-node-anna"
+  }
+}
